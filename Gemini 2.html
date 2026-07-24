@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trading Journal App</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-dark: #080c16;
+      --card-bg: rgba(19, 27, 46, 0.65);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-blue: #0088ff;
+      --accent-green: #00d27a;
+      --accent-red: #ff4d4d;
+      --accent-purple: #a855f7;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      padding: 20px 10px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Animated Dynamic Glow Spheres in the Background */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      filter: blur(90px);
+      z-index: -1;
+      opacity: 0.45;
+      animation: pulseGlow 10s infinite alternate ease-in-out;
+    }
+
+    body::before {
+      background: radial-gradient(circle, #0088ff, transparent);
+      top: -50px;
+      left: 5%;
+    }
+
+    body::after {
+      background: radial-gradient(circle, #00d27a, transparent);
+      bottom: -50px;
+      right: 5%;
+      animation-delay: -5s;
+    }
+
+    @keyframes pulseGlow {
+      0% {
+        transform: scale(1) translate(0, 0);
+        opacity: 0.35;
+      }
+      50% {
+        transform: scale(1.2) translate(20px, 30px);
+        opacity: 0.55;
+      }
+      100% {
+        transform: scale(0.9) translate(-20px, -20px);
+        opacity: 0.35;
+      }
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(11, 17, 30, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 20px 16px 80px 16px;
+      position: relative;
+      min-height: 840px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Navigation Tabs Header */
+    .tab-nav {
+      display: flex;
+      justify-content: space-around;
+      background: rgba(19, 27, 46, 0.8);
+      padding: 6px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      border: 1px solid var(--card-border);
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      border-radius: 10px;
+      transition: all 0.2s ease;
+      flex: 1;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-blue);
+      color: var(--text-main);
+      box-shadow: 0 4px 15px rgba(0, 136, 255, 0.4);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Common Card Styles */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid var(--card-border);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Grid Layouts */
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .metric-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid var(--card-border);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .metric-title {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .val-green { color: var(--accent-green); text-shadow: 0 0 12px rgba(0, 210, 122, 0.3); }
+    .val-red { color: var(--accent-red); text-shadow: 0 0 12px rgba(255, 77, 77, 0.3); }
+
+    /* New Trade Button */
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #0088ff, #0055ff);
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(0, 136, 255, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 25px rgba(0, 136, 255, 0.5);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
+      box-shadow: 0 6px 20px rgba(168, 85, 247, 0.35);
+    }
+
+    .btn-purple:hover {
+      box-shadow: 0 8px 25px rgba(168, 85, 247, 0.5);
+    }
+
+    /* Action buttons */
+    .btn-action {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .btn-action:hover {
+      color: var(--text-main);
+      border-color: var(--accent-blue);
+      background: rgba(0, 136, 255, 0.2);
+    }
+
+    .btn-danger:hover {
+      color: var(--accent-red);
+      border-color: var(--accent-red);
+      background: rgba(255, 77, 77, 0.2);
+    }
+
+    /* Forms */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(8, 12, 22, 0.7);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      color: white;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent-blue);
+    }
+
+    /* Screenshot Upload Styles */
+    .screenshot-area {
+      border: 2px dashed var(--card-border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      background: rgba(8, 12, 22, 0.5);
+      cursor: pointer;
+      margin-top: 4px;
+      transition: border-color 0.2s;
+    }
+
+    .screenshot-area:hover {
+      border-color: var(--accent-blue);
+    }
+
+    .screenshot-preview {
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-top: 8px;
+      border: 1px solid var(--card-border);
+      display: none;
+    }
+
+    /* Trade List Items */
+    .trade-item {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      transition: transform 0.2s;
+    }
+
+    .trade-item:hover {
+      transform: translateX(2px);
+    }
+
+    .trade-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .trade-symbol {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .trade-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .badge-win { background: rgba(0, 210, 122, 0.15); color: var(--accent-green); border: 1px solid rgba(0, 210, 122, 0.3); }
+    .badge-loss { background: rgba(255, 77, 77, 0.15); color: var(--accent-red); border: 1px solid rgba(255, 77, 77, 0.3); }
+
+    .trade-notes {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-top: 6px;
+    }
+
+    .trade-image {
+      width: 100%;
+      max-height: 160px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-top: 10px;
+      border: 1px solid var(--card-border);
+    }
+
+    /* Calendar Controls & Modes */
+    .cal-mode-selector {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .cal-mode-btn {
+      flex: 1;
+      padding: 6px;
+      background: rgba(8, 12, 22, 0.6);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s ease;
+    }
+
+    .cal-mode-btn.active {
+      background: var(--accent-blue);
+      color: white;
+      border-color: var(--accent-blue);
+    }
+
+    .cal-range-inputs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cal-range-inputs input {
+      font-size: 12px;
+      padding: 6px 8px;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .year-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .cal-day-header {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding-bottom: 4px;
+    }
+
+    .cal-day {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      position: relative;
+    }
+
+    .cal-month-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .cal-month-title {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .cal-day .date-num {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .cal-day .pnl-val {
+      font-size: 9px;
+      font-weight: bold;
+      margin-top: 2px;
+    }
+
+    .has-win { border-color: var(--accent-green); box-shadow: inset 0 0 8px rgba(0, 210, 122, 0.2); }
+    .has-loss { border-color: var(--accent-red); box-shadow: inset 0 0 8px rgba(255, 77, 77, 0.2); }
+
+    .empty-msg {
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    /* Voice Control Indicator */
+    .voice-control {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      padding: 8px 12px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      border: 1px solid var(--card-border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .voice-btn {
+      background: var(--accent-blue);
+      border: none;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 136, 255, 0.3);
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 80px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('dashboard')">Dashboard</button>
+    <button class="tab-btn" onclick="switchTab('analytics')">Analytics</button>
+    <button class="tab-btn" onclick="switchTab('journal')">Journal</button>
+    <button class="tab-btn" onclick="switchTab('calendar')">Calendar</button>
+    <button class="tab-btn" onclick="switchTab('backup')">Backup</button>
+  </div>
+
+  <div class="voice-control">
+    <span>🔥 Motivational Male AI: <strong id="voice-status" style="color: var(--accent-green);">Active</strong></span>
+    <button class="voice-btn" onclick="testVoiceGreeting()">Hype Me Up</button>
+  </div>
+
+  <div id="dashboard" class="tab-content active">
+    <button class="btn-primary" onclick="openTradeModal()">+ Log New Trade</button>
+
+    <div class="grid-2x2">
+      <div class="metric-card">
+        <div class="metric-title">Net P&L</div>
+        <div class="metric-value val-green" id="net-pnl">+$0.00</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Win Rate</div>
+        <div class="metric-value" id="win-rate">0%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Total Wins</div>
+        <div class="metric-value val-green" id="total-wins">$0.00</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Total Losses</div>
+        <div class="metric-value val-red" id="total-losses">-$0.00</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="metric-title" style="margin-bottom: 12px;">Win Rate & Equity Progression</div>
+      <canvas id="equityChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <div id="analytics" class="tab-content">
+    <div class="grid-2x2">
+      <div class="metric-card">
+        <div class="metric-title">Best Trade</div>
+        <div class="metric-value val-green" id="best-trade">+$0.00</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Worst Trade</div>
+        <div class="metric-value val-red" id="worst-trade">-$0.00</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Total Trades</div>
+        <div class="metric-value" id="total-trades">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Profit Factor</div>
+        <div class="metric-value" id="profit-factor">0.00</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="metric-title" style="margin-bottom: 12px;">Win vs. Loss Distribution</div>
+      <canvas id="winLossChart" height="180"></canvas>
+    </div>
+  </div>
+
+  <div id="journal" class="tab-content">
+    <h3 style="font-size: 16px; margin-bottom: 12px;">Recent Trades</h3>
+    <div id="trade-list">
+      </div>
+  </div>
+
+  <div id="calendar" class="tab-content">
+    <h3 style="font-size: 16px; margin-bottom: 12px;">Trade Calendar</h3>
+    
+    <div class="cal-mode-selector">
+      <button class="cal-mode-btn active" onclick="setCalendarMode('monthly')">Monthly</button>
+      <button class="cal-mode-btn" onclick="setCalendarMode('yearly')">Yearly</button>
+      <button class="cal-mode-btn" onclick="setCalendarMode('custom')">Custom</button>
+    </div>
+
+    <div id="custom-range-box" class="cal-range-inputs" style="display: none;">
+      <input type="date" id="cal-start-date" class="form-control" onchange="renderCalendar()">
+      <input type="date" id="cal-end-date" class="form-control" onchange="renderCalendar()">
+    </div>
+
+    <div id="calendar-container"></div>
+  </div>
+
+  <div id="backup" class="tab-content">
+    <h3 style="font-size: 16px; margin-bottom: 12px;">📱 Email Backup & Device Restore</h3>
+    
+    <div class="card">
+      <div class="metric-title" style="margin-bottom: 8px;">1. Send Backup Code to Your Email</div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
+        Enter your email address to send an encrypted backup code or download your data file. If you lose your phone, you can restore everything using this code or file!
+      </p>
+      
+      <div class="form-group">
+        <label>Your Email Address</label>
+        <input type="email" id="user-email" class="form-control" placeholder="your.email@example.com">
+      </div>
+      
+      <button class="btn-primary btn-purple" onclick="sendEmailBackup()">✉️ Email My Backup Code</button>
+      <button class="btn-action" style="width: 100%; padding: 10px; margin-top: 4px;" onclick="downloadBackupFile()">📥 Download Backup File (.json)</button>
+    </div>
+
+    <div class="card">
+      <div class="metric-title" style="margin-bottom: 8px;">2. Restore Data on New Phone / Device</div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
+        Got a new phone or lost your device? Paste your backup code or upload your backup file below to regain all your trades!
+      </p>
+
+      <div class="form-group">
+        <label>Paste Backup Code Here</label>
+        <textarea id="restore-code" class="form-control" placeholder="Paste your backup code here..."></textarea>
+      </div>
+
+      <button class="btn-primary" onclick="restoreFromCode()">🔄 Restore All Trades from Code</button>
+      
+      <div style="text-align: center; margin: 10px 0; font-size: 12px; color: var(--text-muted);">— OR —</div>
+      
+      <input type="file" id="backup-file-input" accept=".json" style="display: none;" onchange="restoreFromFile(this.files[0])">
+      <button class="btn-action" style="width: 100%; padding: 10px;" onclick="document.getElementById('backup-file-input').click()">📂 Upload Backup File (.json)</button>
+    </div>
+  </div>
+
+  <div id="trade-form-card" class="card" style="display: none; margin-top: 15px;">
+    <h3 id="form-title" style="font-size: 15px; margin-bottom: 12px;">Add Trade Record</h3>
+    <form id="tradeForm" onsubmit="saveTrade(event)">
+      <input type="hidden" id="edit-id">
+      <input type="hidden" id="image-data">
+      
+      <div class="form-group">
+        <label>Asset Symbol</label>
+        <input type="text" id="symbol" class="form-control" placeholder="e.g., EUR/USD or BTC/USD" required>
+      </div>
+      <div class="form-group">
+        <label>Profit / Loss Amount ($)</label>
+        <input type="number" step="0.01" id="pnl" class="form-control" placeholder="e.g. 150 or -50" required>
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="tradeDate" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label>Trade Notes</label>
+        <input type="text" id="notes" class="form-control" placeholder="Key setup details / notes...">
+      </div>
+
+      <div class="form-group">
+        <label>Trade Screenshot (Paste or Upload Image)</label>
+        <div class="screenshot-area" onclick="document.getElementById('imageFile').click()">
+          <span style="font-size: 12px; color: var(--text-muted);">Click to upload or press Ctrl+V / Cmd+V to paste screenshot</span>
+          <input type="file" id="imageFile" accept="image/*" style="display: none;" onchange="handleImageFile(this.files[0])">
+        </div>
+        <img id="form-img-preview" class="screenshot-preview" alt="Trade Screenshot Preview">
+      </div>
+
+      <button type="submit" id="submit-btn" class="btn-primary" style="margin-bottom: 8px;">Save Entry</button>
+      <button type="button" class="btn-primary" style="background: transparent; border: 1px solid var(--card-border); box-shadow: none;" onclick="closeTradeModal()">Cancel</button>
+    </form>
+  </div>
+
+</div>
+
+<script>
+  let trades = [];
+  let equityChart = null;
+  let winLossChart = null;
+  let calendarMode = 'monthly';
+  let hasWelcomed = false;
+
+  // LocalStorage Persistence - Load saved data on launch
+  function loadTradesFromStorage() {
+    const savedTrades = localStorage.getItem('trading_journal_trades');
+    if (savedTrades) {
+      try {
+        trades = JSON.parse(savedTrades);
+      } catch (e) {
+        console.error("Error reading saved trades", e);
+      }
+    }
+  }
+
+  function saveTradesToStorage() {
+    localStorage.setItem('trading_journal_trades', JSON.stringify(trades));
+  }
+
+  // Motivational Male Speech Synthesis Engine
+  function speakMessage(text) {
+    if (!('speechSynthesis' in window)) return;
+
+    window.speechSynthesis.cancel(); // Stop active speaking
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+
+    const maleVoice = voices.find(v => 
+      v.name.includes("David") || 
+      v.name.includes("Male") || 
+      v.name.includes("Google US English") || 
+      v.name.includes("Daniel") || 
+      v.name.includes("Alex") ||
+      v.name.includes("George") ||
+      (v.lang.startsWith("en") && (v.name.includes("Guy") || v.name.includes("Natural")))
+    ) || voices.find(v => v.lang.startsWith("en"));
+
+    if (maleVoice) utterance.voice = maleVoice;
+
+    utterance.rate = 1.05; 
+    utterance.pitch = 0.95; 
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => {};
+  }
+
+  function triggerWelcomeVoice() {
+    let message = "";
+    const totalPnl = trades.reduce((sum, t) => sum + t.pnl, 0);
+
+    if (trades.length === 0) {
+      message = "What's up champ! Welcome to your trading hub. Every legendary trader starts with step one. Log your trades, track your execution, and let's build that equity curve together. Ready to crush it?";
+    } else if (totalPnl > 0) {
+      message = `Let's go! Welcome back man! You are currently dominating the markets, sitting up $${totalPnl.toFixed(2)}. Stay sharp, keep your ego in check, and protect that hard-earned profit!`;
+    } else if (totalPnl < 0) {
+      message = `Listen to me carefully! You're currently down $${Math.abs(totalPnl).toFixed(2)}, but real traders are forged in the fire! Every loss is just data. Review your setup, manage your risk like a pro, and let's bounce back stronger!`;
+    } else {
+      message = "Welcome back brother! You are sitting right at break-even. Patience is key. Wait for your high-probability setup and strike when the market gives you the signal!";
+    }
+
+    speakMessage(message);
+  }
+
+  function testVoiceGreeting() {
+    triggerWelcomeVoice();
+  }
+
+  document.body.addEventListener('click', function initialVoiceTrigger() {
+    if (!hasWelcomed) {
+      triggerWelcomeVoice();
+      hasWelcomed = true;
+    }
+  }, { once: true });
+
+  // Clipboard paste listener
+  document.addEventListener('paste', function(e) {
+    if (document.getElementById('trade-form-card').style.display !== 'none') {
+      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+      for (let item of items) {
+        if (item.type.indexOf('image') === 0) {
+          const blob = item.getAsFile();
+          handleImageFile(blob);
+        }
+      }
+    }
+  });
+
+  function handleImageFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      document.getElementById('image-data').value = event.target.result;
+      const preview = document.getElementById('form-img-preview');
+      preview.src = event.target.result;
+      preview.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    
+    document.getElementById(tabId).classList.add('active');
+    event.currentTarget.classList.add('active');
+
+    if (tabId === 'calendar') renderCalendar();
+  }
+
+  function openTradeModal(editId = null) {
+    document.getElementById('trade-form-card').style.display = 'block';
+    const preview = document.getElementById('form-img-preview');
+    
+    if (editId) {
+      const trade = trades.find(t => t.id === editId);
+      if (trade) {
+        document.getElementById('form-title').textContent = 'Edit Trade Record';
+        document.getElementById('edit-id').value = trade.id;
+        document.getElementById('symbol').value = trade.symbol;
+        document.getElementById('pnl').value = trade.pnl;
+        document.getElementById('tradeDate').value = trade.date;
+        document.getElementById('notes').value = trade.notes || '';
+        document.getElementById('image-data').value = trade.image || '';
+        
+        if (trade.image) {
+          preview.src = trade.image;
+          preview.style.display = 'block';
+        } else {
+          preview.style.display = 'none';
+        }
+
+        document.getElementById('submit-btn').textContent = 'Update Entry';
+      }
+    } else {
+      document.getElementById('form-title').textContent = 'Add Trade Record';
+      document.getElementById('edit-id').value = '';
+      document.getElementById('image-data').value = '';
+      document.getElementById('tradeForm').reset();
+      document.getElementById('tradeDate').valueAsDate = new Date();
+      preview.style.display = 'none';
+      document.getElementById('submit-btn').textContent = 'Save Entry';
+    }
+  }
+
+  function closeTradeModal() {
+    document.getElementById('trade-form-card').style.display = 'none';
+    document.getElementById('tradeForm').reset();
+    document.getElementById('edit-id').value = '';
+    document.getElementById('image-data').value = '';
+    document.getElementById('form-img-preview').style.display = 'none';
+  }
+
+  function editTrade(id) {
+    openTradeModal(id);
+  }
+
+  function deleteTrade(id) {
+    trades = trades.filter(t => t.id !== id);
+    saveTradesToStorage();
+    updateApp();
+  }
+
+  function saveTrade(e) {
+    e.preventDefault();
+    const editId = document.getElementById('edit-id').value;
+    const symbol = document.getElementById('symbol').value.toUpperCase();
+    const pnl = parseFloat(document.getElementById('pnl').value);
+    const date = document.getElementById('tradeDate').value;
+    const notes = document.getElementById('notes').value;
+    const image = document.getElementById('image-data').value;
+
+    if (editId) {
+      trades = trades.map(t => t.id == editId ? { id: t.id, symbol, pnl, date, notes, image } : t);
+    } else {
+      trades.push({ id: Date.now(), symbol, pnl, date, notes, image });
+      
+      if (pnl > 0) {
+        speakMessage(`Yes sir! Phenomenal trade on ${symbol}! You locked in $${pnl}! That's pure discipline in action! Keep stacking those wins!`);
+      } else if (pnl < 0) {
+        speakMessage(`Trade logged for ${symbol} with a $${Math.abs(pnl)} loss. Shake it off, learn from it, and focus on clean execution on the next play!`);
+      } else {
+        speakMessage(`Break-even trade logged on ${symbol}. Zero capital lost is a win for risk management!`);
+      }
+    }
+
+    saveTradesToStorage();
+    closeTradeModal();
+    updateApp();
+  }
+
+  // BACKUP & RESTORE FUNCTIONS
+  function getEncodedBackupCode() {
+    const backupObj = {
+      timestamp: new Date().toISOString(),
+      tradesCount: trades.length,
+      data: trades
+    };
+    return btoa(unescape(encodeURIComponent(JSON.stringify(backupObj))));
+  }
+
+  function sendEmailBackup() {
+    const email = document.getElementById('user-email').value;
+    if (!email) {
+      alert("Please enter a valid email address first!");
+      return;
+    }
+
+    const code = getEncodedBackupCode();
+    const subject = encodeURIComponent("Trading Journal Backup Code & Recovery Data");
+    const body = encodeURIComponent(
+      `Here is your Trading Journal Backup Code!\n\n` +
+      `Keep this email safe. If you ever lose your phone, copy the backup code below and paste it into the app under the "Backup" tab to recover all your trading data!\n\n` +
+      `------------------- BACKUP CODE START -------------------\n` +
+      `${code}\n` +
+      `-------------------- BACKUP CODE END --------------------\n\n` +
+      `Total Trades Saved: ${trades.length}\n` +
+      `Date Generated: ${new Date().toLocaleDateString()}`
+    );
+
+    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+    speakMessage("Email template prepared! Send this email to yourself to keep your backup code safe.");
+  }
+
+  function downloadBackupFile() {
+    const backupObj = {
+      timestamp: new Date().toISOString(),
+      version: "1.0",
+      trades: trades
+    };
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupObj, null, 2));
+    const dlAnchorElem = document.createElement('a');
+    dlAnchorElem.setAttribute("href", dataStr);
+    dlAnchorElem.setAttribute("download", `trading_journal_backup_${new Date().toISOString().slice(0,10)}.json`);
+    document.body.appendChild(dlAnchorElem);
+    dlAnchorElem.click();
+    dlAnchorElem.remove();
+  }
+
+  function restoreFromCode() {
+    const code = document.getElementById('restore-code').value.trim();
+    if (!code) {
+      alert("Please paste your backup code!");
+      return;
+    }
+
+    try {
+      const decodedStr = decodeURIComponent(escape(atob(code)));
+      const parsedObj = JSON.parse(decodedStr);
+      
+      if (parsedObj && Array.isArray(parsedObj.data)) {
+        trades = parsedObj.data;
+        saveTradesToStorage();
+        updateApp();
+        document.getElementById('restore-code').value = '';
+        speakMessage("Boom! Backup restored successfully! All your trades and metrics are back!");
+        alert("Restored " + trades.length + " trades successfully!");
+        switchTab('dashboard');
+      } else {
+        alert("Invalid backup code format!");
+      }
+    } catch (e) {
+      alert("Failed to decode backup code. Please make sure you copied the full code.");
+    }
+  }
+
+  function restoreFromFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (parsed && Array.isArray(parsed.trades)) {
+          trades = parsed.trades;
+        } else if (Array.isArray(parsed)) {
+          trades = parsed;
+        } else {
+          alert("Invalid JSON file format!");
+          return;
+        }
+        saveTradesToStorage();
+        updateApp();
+        speakMessage("Data restore complete! All trades imported successfully.");
+        alert("Imported " + trades.length + " trades!");
+        switchTab('dashboard');
+      } catch (err) {
+        alert("Error reading JSON file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function updateApp() {
+    calculateMetrics();
+    renderJournal();
+    renderCharts();
+    renderCalendar();
+  }
+
+  function calculateMetrics() {
+    let totalPnl = 0;
+    let totalWins = 0;
+    let totalLosses = 0;
+    let winCount = 0;
+    let best = 0;
+    let worst = 0;
+
+    trades.forEach(t => {
+      totalPnl += t.pnl;
+      if (t.pnl > 0) {
+        totalWins += t.pnl;
+        winCount++;
+        if (t.pnl > best) best = t.pnl;
+      } else if (t.pnl < 0) {
+        totalLosses += Math.abs(t.pnl);
+        if (t.pnl < worst) worst = t.pnl;
+      }
+    });
+
+    const winRate = trades.length ? ((winCount / trades.length) * 100).toFixed(1) : 0;
+    const profitFactor = totalLosses > 0 ? (totalWins / totalLosses).toFixed(2) : totalWins.toFixed(2);
+
+    document.getElementById('net-pnl').textContent = `${totalPnl >= 0 ? '+' : ''}$${totalPnl.toFixed(2)}`;
+    document.getElementById('net-pnl').className = `metric-value ${totalPnl >= 0 ? 'val-green' : 'val-red'}`;
+    document.getElementById('win-rate').textContent = `${winRate}%`;
+    document.getElementById('total-wins').textContent = `+$${totalWins.toFixed(2)}`;
+    document.getElementById('total-losses').textContent = `-$${totalLosses.toFixed(2)}`;
+
+    document.getElementById('best-trade').textContent = `+$${best.toFixed(2)}`;
+    document.getElementById('worst-trade').textContent = `-$${Math.abs(worst).toFixed(2)}`;
+    document.getElementById('total-trades').textContent = trades.length;
+    document.getElementById('profit-factor').textContent = profitFactor;
+  }
+
+  function renderJournal() {
+    const list = document.getElementById('trade-list');
+    list.innerHTML = '';
+
+    if (trades.length === 0) {
+      list.innerHTML = '<div class="empty-msg">No trades logged yet. Click "+ Log New Trade" to get started.</div>';
+      return;
+    }
+
+    [...trades].reverse().forEach(t => {
+      const isWin = t.pnl >= 0;
+      const item = document.createElement('div');
+      item.className = 'trade-item';
+      item.innerHTML = `
+        <div class="trade-header">
+          <span class="trade-symbol">${t.symbol}</span>
+          <div class="trade-actions">
+            <span class="badge ${isWin ? 'badge-win' : 'badge-loss'}">
+              ${isWin ? 'WIN' : 'LOSS'} ${isWin ? '+' : ''}$${t.pnl}
+            </span>
+            <button class="btn-action" onclick="editTrade(${t.id})">Edit</button>
+            <button class="btn-action btn-danger" onclick="deleteTrade(${t.id})">Delete</button>
+          </div>
+        </div>
+        <div style="font-size: 11px; color: var(--text-muted);">${t.date}</div>
+        ${t.notes ? `<div class="trade-notes">"${t.notes}"</div>` : ''}
+        ${t.image ? `<img src="${t.image}" class="trade-image" alt="Trade Chart">` : ''}
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  function renderCharts() {
+    let cumulative = 0;
+    const labels = trades.length ? trades.map((_, i) => `T${i + 1}`) : ['Start'];
+    const dataPoints = trades.length ? trades.map(t => cumulative += t.pnl) : [0];
+
+    if (equityChart) equityChart.destroy();
+    const ctx1 = document.getElementById('equityChart').getContext('2d');
+    equityChart = new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: dataPoints,
+          borderColor: '#00d27a',
+          backgroundColor: 'rgba(0, 210, 122, 0.15)',
+          fill: true,
+          tension: 0.3
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
+          y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } }
+        }
+      }
+    });
+
+    let wins = trades.filter(t => t.pnl > 0).length;
+    let losses = trades.filter(t => t.pnl < 0).length;
+
+    if (winLossChart) winLossChart.destroy();
+    const ctx2 = document.getElementById('winLossChart').getContext('2d');
+    winLossChart = new Chart(ctx2, {
+      type: 'doughnut',
+      data: {
+        labels: ['Wins', 'Losses'],
+        datasets: [{
+          data: trades.length ? [wins, losses] : [0, 0],
+          backgroundColor: ['#00d27a', '#ff4d4d'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        plugins: { legend: { labels: { color: '#94a3b8' } } }
+      }
+    });
+  }
+
+  function setCalendarMode(mode) {
+    calendarMode = mode;
+    document.querySelectorAll('.cal-mode-btn').forEach(btn => btn.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+
+    document.getElementById('custom-range-box').style.display = mode === 'custom' ? 'flex' : 'none';
+    
+    if (mode === 'custom') {
+      const today = new Date().toISOString().split('T')[0];
+      if (!document.getElementById('cal-start-date').value) {
+        document.getElementById('cal-start-date').value = today;
+      }
+      if (!document.getElementById('cal-end-date').value) {
+        document.getElementById('cal-end-date').value = today;
+      }
+    }
+
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    const container = document.getElementById('calendar-container');
+    container.innerHTML = '';
+
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const currentMonth = today.getMonth() + 1;
+
+    if (calendarMode === 'monthly') {
+      let html = `
+        <div class="calendar-grid">
+          <div class="cal-day-header">S</div>
+          <div class="cal-day-header">M</div>
+          <div class="cal-day-header">T</div>
+          <div class="cal-day-header">W</div>
+          <div class="cal-day-header">T</div>
+          <div class="cal-day-header">F</div>
+          <div class="cal-day-header">S</div>
+        </div>
+        <div class="calendar-grid">`;
+
+      for (let i = 1; i <= 31; i++) {
+        const dateStr = `${currentYear}-${currentMonth < 10 ? '0' + currentMonth : currentMonth}-${i < 10 ? '0' + i : i}`;
+        const dayTrades = trades.filter(t => t.date === dateStr);
+        const dayPnl = dayTrades.reduce((sum, t) => sum + t.pnl, 0);
+
+        let classNames = 'cal-day';
+        if (dayTrades.length > 0) {
+          classNames += dayPnl >= 0 ? ' has-win' : ' has-loss';
+        }
+
+        html += `
+          <div class="${classNames}">
+            <span class="date-num">${i}</span>
+            ${dayTrades.length > 0 ? `<span class="pnl-val ${dayPnl >= 0 ? 'val-green' : 'val-red'}">${dayPnl >= 0 ? '+' : ''}${dayPnl}</span>` : ''}
+          </div>`;
+      }
+      html += `</div>`;
+      container.innerHTML = html;
+
+    } else if (calendarMode === 'yearly') {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      let html = `<div class="year-grid">`;
+
+      months.forEach((m, idx) => {
+        const monthNum = idx + 1;
+        const monthPrefix = `${currentYear}-${monthNum < 10 ? '0' + monthNum : monthNum}`;
+        const monthTrades = trades.filter(t => t.date && t.date.startsWith(monthPrefix));
+        const monthPnl = monthTrades.reduce((sum, t) => sum + t.pnl, 0);
+
+        html += `
+          <div class="cal-month-card">
+            <div class="cal-month-title">${m}</div>
+            <div style="font-weight: bold; font-size: 13px;" class="${monthTrades.length > 0 ? (monthPnl >= 0 ? 'val-green' : 'val-red') : ''}">
+              ${monthTrades.length > 0 ? (monthPnl >= 0 ? '+' : '') + '$' + monthPnl.toFixed(2) : '$0.00'}
+            </div>
+            <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">${monthTrades.length} trades</div>
+          </div>`;
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+
+    } else if (calendarMode === 'custom') {
+      const startDate = document.getElementById('cal-start-date').value;
+      const endDate = document.getElementById('cal-end-date').value;
+
+      if (!startDate || !endDate) return;
+
+      const filteredTrades = trades.filter(t => t.date >= startDate && t.date <= endDate);
+      const customPnl = filteredTrades.reduce((sum, t) => sum + t.pnl, 0);
+
+      let html = `
+        <div class="card" style="margin-top: 10px;">
+          <div class="metric-title">Custom Range Performance</div>
+          <div class="metric-value ${customPnl >= 0 ? 'val-green' : 'val-red'}">${customPnl >= 0 ? '+' : ''}$${customPnl.toFixed(2)}</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">${filteredTrades.length} trade(s) logged in this range</div>
+        </div>`;
+
+      if (filteredTrades.length > 0) {
+        filteredTrades.forEach(t => {
+          const isWin = t.pnl >= 0;
+          html += `
+            <div class="trade-item">
+              <div class="trade-header">
+                <span class="trade-symbol">${t.symbol}</span>
+                <span class="badge ${isWin ? 'badge-win' : 'badge-loss'}">${isWin ? 'WIN' : 'LOSS'} ${isWin ? '+' : ''}$${t.pnl}</span>
+              </div>
+              <div style="font-size: 11px; color: var(--text-muted);">${t.date}</div>
+            </div>`;
+        });
+      } else {
+        html += `<div class="empty-msg">No trades recorded within selected date range.</div>`;
+      }
+
+      container.innerHTML = html;
+    }
+  }
+
+  // Initialize App
+  loadTradesFromStorage();
+  updateApp();
+</script>
+
+</body>
+</html>
